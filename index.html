@@ -15,7 +15,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fontes/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <!-- Estilo e script são comuns às duas páginas; ao mudar estilo.css ou pagina.js, aumente o ?v= nas duas -->
-<link rel="stylesheet" href="estilo.css?v=20261126a">
+<link rel="stylesheet" href="estilo.css?v=20261208a">
 </head>
 <body data-plano="plano.json" data-titulo="Momento TV de " data-meta="60" data-avaliar="https://claude.ai/artifact/XzqS7mqzaHzZkBcvkxbw5g">
 <div class="bg" aria-hidden="true"><i></i><i></i><i></i><b class="sol"></b><b class="nuvem n1"></b><b class="nuvem n2"></b><b class="balao"></b><b class="flor"></b></div>
@@ -62,12 +62,19 @@
 
   <div id="aviso" class="warn" hidden></div>
 
+  <section class="tcard ontem reveal" id="ontem" hidden aria-labelledby="ontem-titulo">
+    <h2 id="ontem-titulo">Como foram os vídeos de ontem?</h2>
+    <p class="meta">Marque 👍 ou 👎 nos que quiser e toque em Enviar: o painel da família abre uma vez para confirmar tudo.</p>
+    <ul id="ontem-lista"></ul>
+    <div class="acoes"><a class="enviar" id="ontem-enviar" href="#" target="_blank" rel="noopener" aria-disabled="true">Enviar</a><button type="button" class="depois" id="ontem-depois">Agora não</button></div>
+  </section>
+
   <section class="tcard reveal" id="hoje" hidden>
     <a class="btn-discuss" id="tocar" href="#" target="_blank" rel="noopener"><span id="tocar-txt">Tocar o pacote de hoje</span><span class="btn-icon" aria-hidden="true">▶</span></a>
     <ol id="lista"></ol>
     <p class="meta" id="notas" hidden></p>
     <p class="meta">Abra no app YouTube do celular e toque em transmitir para a TV. Desligue a reprodução automática no player para a fila parar no fim.</p>
-    <p class="meta">Depois, conte como foi: "gostaram" ou "não funcionou" em cada vídeo abre o painel da família para confirmar (só vocês têm acesso). O que não funcionou sai dos próximos planos.</p>
+    <p class="meta">Depois, conte como foi: no dia seguinte esta página pergunta como foram os vídeos de ontem, ou use "gostaram" e "não funcionou" em cada vídeo. O painel da família abre para confirmar (só vocês têm acesso). O que não funcionou sai dos próximos planos.</p>
   </section>
 
   <section class="tcard reveal" id="proximos" hidden>
@@ -81,6 +88,6 @@
 <footer class="site-footer">
   <p class="mono tiny" id="rodape"></p>
 </footer>
-<script src="pagina.js?v=20261126a"></script>
+<script src="pagina.js?v=20261208a"></script>
 </body>
 </html>
