@@ -1,8 +1,7 @@
 // Momento TV: script comum a index.html e pais.html.
 // Cada página diz no <body> o que é dela: data-plano (arquivo do plano), data-titulo (texto antes do dia),
-// data-meta (minutos por dia, se o plano não disser), data-rodape (texto do rodapé; sem ele, vale a faixa do plano) e
-// data-avaliar (endereço do painel: cada vídeo do dia ganha "gostaram" / "não funcionou", que abre o painel para confirmar,
-// e o cartão #ontem pede os votos dos vídeos de ontem, todos de uma vez).
+// data-meta (minutos por dia, se o plano não disser) e data-rodape (texto do rodapé; sem ele, vale a faixa do plano).
+// Os votos na página saíram em 09/12/2026: a opinião sobre um vídeo vai pelo Claude, numa sessão, ou pelo painel.
 (function(){
   const $ = s => document.querySelector(s);
   const cfg = document.body.dataset;
@@ -86,38 +85,6 @@
     rodaAuto(vids);
   }
   function rodaAuto(vids){ clearInterval(rodaTimer); if(movimento) rodaTimer = setInterval(() => rodaMostra(rodaIdx + 1, vids), 4200); }
-  // Cartão "Como foram os vídeos de ontem?" (08/12/2026): só na página com painel (data-avaliar) e uma vez por dia em
-  // cada aparelho. Os votos vão juntos ao painel, que abre uma vez para confirmar tudo (#avaliar?lote=...). O vídeo de
-  // encerramento fica de fora: é o mesmo todo dia. Às segundas não aparece: o plano novo começa no próprio dia.
-  function montaOntem(dias){
-    const box = $('#ontem');
-    if(!box || !/^https:\/\/claude\.ai\//.test(cfg.avaliar || '')) return;
-    const d = new Date(); d.setDate(d.getDate() - 1);
-    const ontem = chave(d), marca = 'mt-ontem-' + ontem;
-    try{
-      if(localStorage.getItem(marca)) return;
-      Object.keys(localStorage).filter(k => k.startsWith('mt-ontem-') && k < marca).forEach(k => localStorage.removeItem(k));
-    }catch(_){}
-    const dia = dias.find(x => x.data === ontem);
-    const vids = dia ? dia.videos.filter(v => idOk(v) && v.papel !== 'encerramento') : [];
-    if(!vids.length) return;
-    const voto = {};
-    const lista = $('#ontem-lista'), enviar = $('#ontem-enviar');
-    lista.innerHTML = vids.map((v, i) => `<li><span class="t">${esc(titulo(v.title))}</span><span class="vt"><button type="button" data-i="${i}" data-v="gostou" aria-pressed="false" aria-label="Gostaram: ${esc(titulo(v.title))}">👍</button><button type="button" class="nao" data-i="${i}" data-v="nao" aria-pressed="false" aria-label="Não funcionou: ${esc(titulo(v.title))}">👎</button></span></li>`).join('');
-    const atualiza = () => {
-      const sel = vids.map((v, i) => voto[i] ? {id: v.id, v: voto[i], t: titulo(v.title).slice(0, 120)} : null).filter(Boolean);
-      lista.querySelectorAll('button[data-v]').forEach(b => b.setAttribute('aria-pressed', String(voto[b.dataset.i] === b.dataset.v)));
-      enviar.setAttribute('aria-disabled', String(!sel.length));
-      enviar.textContent = sel.length ? 'Enviar ' + sel.length + (sel.length > 1 ? ' votos' : ' voto') : 'Enviar';
-      enviar.href = sel.length ? cfg.avaliar + '#avaliar?lote=' + encodeURIComponent(JSON.stringify(sel)) : '#';
-    };
-    const fecha = valor => { try{ localStorage.setItem(marca, valor); }catch(_){} box.hidden = true; };
-    lista.addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if(!b) return; const i = b.dataset.i; voto[i] = voto[i] === b.dataset.v ? undefined : b.dataset.v; atualiza(); });
-    enviar.addEventListener('click', e => { if(enviar.getAttribute('aria-disabled') === 'true'){ e.preventDefault(); return; } setTimeout(() => fecha('enviado'), 300); });
-    $('#ontem-depois').addEventListener('click', () => fecha('depois'));
-    atualiza();
-    box.hidden = false;
-  }
   fetch((cfg.plano || 'plano.json') + '?v=' + Date.now(), {cache:'no-store'}).then(r => r.json()).then(p => {
     const dias = (p.dias || []).filter(d => d.videos && d.videos.length);
     if(!dias.length){ $('#roda').hidden = true; $('#sub').textContent = 'O plano está vazio. Peça para atualizar.'; return; }
@@ -132,15 +99,12 @@
     $('#tocar').href = pacote(d0);
     $('#tocar-txt').textContent = 'Tocar o pacote de ' + (ehHoje ? 'hoje' : nome(d0.data));
     const info = v => { const t = [v.tema, v.canal].filter(Boolean).map(esc).join(' · '); return t ? `<span class="meta">${t}</span>` : ''; };
-    const avaliar = (v, voto) => cfg.avaliar + '#avaliar?id=' + encodeURIComponent(v.id) + '&voto=' + voto + '&t=' + encodeURIComponent(titulo(v.title));
-    const votos = v => cfg.avaliar ? `<span class="votos"><a href="${esc(avaliar(v, 'gostou'))}" target="_blank" rel="noopener">gostaram</a> · <a href="${esc(avaliar(v, 'nao'))}" target="_blank" rel="noopener">não funcionou</a></span>` : '';
-    $('#lista').innerHTML = d0.videos.map((v, i) => `<li style="--i:${i}"><span class="li-txt"><span><a href="${esc(yt(v))}" target="_blank" rel="noopener">${esc(titulo(v.title))}</a>${papel(v)}</span>${info(v)}${votos(v)}</span><span class="dur">${esc(v.duracao)}</span></li>`).join('');
+    $('#lista').innerHTML = d0.videos.map((v, i) => `<li style="--i:${i}"><span class="li-txt"><span><a href="${esc(yt(v))}" target="_blank" rel="noopener">${esc(titulo(v.title))}</a>${papel(v)}</span>${info(v)}</span><span class="dur">${esc(v.duracao)}</span></li>`).join('');
     const notas = [];
     if(d0.videos.some(v => v.papel === 'ancora')) notas.push('O vídeo "da semana" volta em alguns dias de propósito: rever o mesmo vídeo ajuda a criança a aprender as palavras.');
     if(d0.videos.some(v => v.papel === 'encerramento')) notas.push('O último vídeo é sempre o mesmo: é o sinal de que a TV acabou.');
     if(notas.length && $('#notas')){ $('#notas').textContent = notas.join(' '); $('#notas').hidden = false; }
     $('#hoje').hidden = false;
-    montaOntem(dias);
     montaRoda(d0.videos);
     const resto = futuros.slice(1);
     if(resto.length){

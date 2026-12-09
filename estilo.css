@@ -293,9 +293,6 @@ ol li:hover{padding-left:8px}
 .li-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
 .li-txt .meta{font-size:.82rem}
 .tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:var(--bg-2);color:var(--ink-2);font-family:var(--font-mono);font-size:10px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;vertical-align:2px;white-space:nowrap}
-.votos{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.04em;color:var(--muted)}
-ol li .votos a{font-size:inherit;font-weight:400;letter-spacing:inherit;white-space:nowrap;text-decoration:underline;text-underline-offset:2px}
-ol li .votos a:hover{color:var(--accent)}
 .vcard .d{display:inline-block;border-radius:12px;line-height:1.5}
 .vcard .d .tag{margin-left:4px;background:rgba(255,255,255,.35);color:inherit;vertical-align:0}
 /* ---- Cabeçalho no celular: a data já está no título; as abas não quebram ---- */
@@ -306,19 +303,3 @@ ol li .votos a:hover{color:var(--accent)}
   .brand-mark{font-size:24px}
   .abas a{padding:6px 9px}
 }
-/* ---- Cartão "Como foram os vídeos de ontem?" (08/12/2026): votos em lote, o painel abre uma vez ---- */
-.ontem{gap:12px}
-.ontem h2{margin:0;font-size:1.2rem;line-height:1.25}
-.ontem ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-.ontem li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
-.ontem li:last-child{border-bottom:0}
-.ontem .t{min-width:0;overflow-wrap:anywhere;font-size:.95rem}
-.ontem .vt{display:flex;gap:6px;flex-shrink:0}
-.ontem .vt button{font-size:20px;line-height:1;width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--paper);cursor:pointer;filter:grayscale(1);opacity:.55;transition:transform .15s,opacity .15s,filter .15s,border-color .15s}
-.ontem .vt button[aria-pressed="true"]{filter:none;opacity:1;border-color:var(--green);transform:scale(1.06)}
-.ontem .vt button.nao[aria-pressed="true"]{border-color:var(--red)}
-.ontem .vt button:focus-visible,.ontem .enviar:focus-visible,.ontem .depois:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-.ontem .acoes{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
-.ontem .enviar{display:inline-flex;align-items:center;padding:11px 20px;border-radius:12px;background:var(--green);color:#fff;font-family:var(--font-mono);font-size:13px;font-weight:600;letter-spacing:.04em;text-decoration:none}
-.ontem .enviar[aria-disabled="true"]{background:var(--line);color:var(--muted);cursor:default}
-.ontem .depois{background:none;border:0;padding:6px 2px;color:var(--muted);font:inherit;font-size:.9rem;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
