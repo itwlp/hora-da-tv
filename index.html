@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="description" content="Pacote de vídeos do dia, de um catálogo escolhido à mão.">
 <!-- Só carrega o que é desta página; script injetado e link javascript: não rodam. O style inline é das cores por página. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' https://momento-tv-votos.momento-tv-votos.workers.dev; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#fffbe3">
 <title>Momento TV</title>
 <link rel="icon" href="icones/mt.svg" type="image/svg+xml">
@@ -15,9 +15,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fontes/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <!-- Estilo e script são comuns às duas páginas; ao mudar estilo.css ou pagina.js, aumente o ?v= nas duas -->
-<link rel="stylesheet" href="estilo.css?v=20261210a">
+<link rel="stylesheet" href="estilo.css?v=20261210b">
 </head>
-<body data-plano="plano.json" data-titulo="Momento TV de " data-meta="60">
+<body data-votos="https://momento-tv-votos.momento-tv-votos.workers.dev" data-plano="plano.json" data-titulo="Momento TV de " data-meta="60">
 <div class="bg" aria-hidden="true"><i></i><i></i><i></i><b class="sol"></b><b class="nuvem n1"></b><b class="nuvem n2"></b><b class="balao"></b><b class="flor"></b></div>
 <header class="site-header">
   <a class="brand" href="./" aria-label="Momento TV, início">
@@ -80,6 +80,6 @@
 <footer class="site-footer">
   <p class="mono tiny" id="rodape"></p>
 </footer>
-<script src="pagina.js?v=20261210a"></script>
+<script src="pagina.js?v=20261210b"></script>
 </body>
 </html>
