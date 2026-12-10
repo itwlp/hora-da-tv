@@ -1,10 +1,22 @@
 // Momento TV: script comum a index.html e pais.html.
 // Cada página diz no <body> o que é dela: data-plano (arquivo do plano), data-titulo (texto antes do dia),
 // data-meta (minutos por dia, se o plano não disser) e data-rodape (texto do rodapé; sem ele, vale a faixa do plano).
-// Os votos na página saíram em 09/12/2026: a opinião sobre um vídeo vai pelo Claude, numa sessão, ou pelo painel.
+// Votos de um toque (desde 12/2026): só com data-votos (endereço do serviço de votos, liberado também no connect-src da
+// CSP) e com a chave guardada neste aparelho, que chega uma vez pelo link #chave=... Sem os dois, nada aparece.
 (function(){
   const $ = s => document.querySelector(s);
   const cfg = document.body.dataset;
+  const lerLS = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  const gravarLS = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+  const CHAVE = /^[A-Za-z0-9_-]{32,64}$/;
+  {
+    const m = location.hash.match(/^#chave=([A-Za-z0-9_-]{32,64})$/);
+    if(m){ gravarLS('mt-chave', m[1]); history.replaceState(null, '', location.pathname + location.search); }
+  }
+  const VOTOS = /^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$|^http:\/\/127\.0\.0\.1:\d{2,5}$/.test(cfg.votos || '') ? cfg.votos : '';
+  const chaveFam = () => { const c = lerLS('mt-chave'); return c && CHAVE.test(c) ? c : ''; };
+  const podeVotar = () => !!(VOTOS && chaveFam());
+  const meusVotos = () => { try { const o = JSON.parse(lerLS('mt-votos') || '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const chave = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   const nome = iso => { const p = iso.split('-').map(Number); return new Date(p[0], p[1]-1, p[2]).toLocaleDateString('pt-BR', {weekday:'long'}); };
@@ -93,25 +105,85 @@
     const futuros = dias.filter(d => d.data >= hoje);
     const d0 = futuros[0] || dias[dias.length-1];
     const ehHoje = d0.data === hoje;
-    $('#titulo').innerHTML = esc(cfg.titulo || 'Momento TV de ') + '<em>' + (ehHoje ? 'hoje' : esc(nome(d0.data))) + '</em>';
-    $('#sub').textContent = nome(d0.data) + ', ' + dm(d0.data) + ' · ' + d0.videos.length + ' vídeos · ' + num(d0.total_min) + ' min';
-    $('#data-pill').textContent = dm(d0.data) + ' · ' + num(d0.total_min) + ' MIN';
-    $('#data-pill').hidden = false;
-    $('#tocar').href = pacote(d0);
-    $('#tocar-txt').textContent = 'Tocar o pacote de ' + (ehHoje ? 'hoje' : nome(d0.data));
-    const info = v => { const t = [v.tema, v.canal].filter(Boolean).map(esc).join(' · '); return t ? `<span class="meta">${t}</span>` : ''; };
-    $('#lista').innerHTML = d0.videos.map((v, i) => `<li style="--i:${i}"><span class="li-txt"><span><a href="${esc(yt(v))}" target="_blank" rel="noopener">${esc(titulo(v.title))}</a>${papel(v)}</span>${info(v)}</span><span class="dur">${esc(v.duracao)}</span></li>`).join('');
-    const notas = [];
-    if(d0.videos.some(v => v.papel === 'ancora')) notas.push('O vídeo "da semana" volta em alguns dias de propósito: rever o mesmo vídeo ajuda a criança a aprender as palavras.');
-    if(d0.videos.some(v => v.papel === 'encerramento' && v.novo === true)) notas.push('Tchau novo nesta semana: o último vídeo é o sinal de que a TV acabou. Se ele não funcionar, avise.');
-    else if(d0.videos.some(v => v.papel === 'encerramento')) notas.push('O último vídeo é sempre o mesmo: é o sinal de que a TV acabou.');
-    if(notas.length && $('#notas')){ $('#notas').textContent = notas.join(' '); $('#notas').hidden = false; }
-    $('#hoje').hidden = false;
-    montaRoda(d0.videos);
     const resto = futuros.slice(1);
-    if(resto.length){
-      $('#dias').innerHTML = resto.map(d => `<div class="dia"><a class="p" href="${esc(pacote(d))}" target="_blank" rel="noopener">▶ Pacote de ${esc(nome(d.data))} (${esc(dm(d.data))}) · ${num(d.total_min)} min</a><p class="meta">${d.videos.map(v => esc(titulo(v.title))).join(' · ')}</p></div>`).join('');
-      $('#proximos').hidden = false;
+    const info = v => { const t = [v.tema, v.canal].filter(Boolean).map(esc).join(' · '); return t ? `<span class="meta">${t}</span>` : ''; };
+    const votado = meusVotos();
+    const botoes = v => podeVotar() && idOk(v) ? `<span class="voto" role="group" aria-label="Como foi este vídeo">${[['gostou', '👍', 'Gostaram'], ['nao', '👎', 'Não funcionou']].map(([x, e, l]) => `<button type="button" class="vb${votado[v.id] === x ? ' on' : ''}" data-voto="${x}" aria-label="${l}" aria-pressed="${votado[v.id] === x}">${e}</button>`).join('')}</span>` : '';
+    function mostraHoje(){
+      $('#titulo').innerHTML = esc(cfg.titulo || 'Momento TV de ') + '<em>' + (ehHoje ? 'hoje' : esc(nome(d0.data))) + '</em>';
+      $('#sub').textContent = nome(d0.data) + ', ' + dm(d0.data) + ' · ' + d0.videos.length + ' vídeos · ' + num(d0.total_min) + ' min';
+      $('#data-pill').textContent = dm(d0.data) + ' · ' + num(d0.total_min) + ' MIN';
+      $('#data-pill').hidden = false;
+      $('#tocar').href = pacote(d0);
+      $('#tocar-txt').textContent = 'Tocar o pacote de ' + (ehHoje ? 'hoje' : nome(d0.data));
+      $('#lista').innerHTML = d0.videos.map((v, i) => `<li style="--i:${i}" data-i="${i}"><span class="li-txt"><span><a href="${esc(yt(v))}" target="_blank" rel="noopener">${esc(titulo(v.title))}</a>${papel(v)}</span>${info(v)}${botoes(v)}</span><span class="dur">${esc(v.duracao)}</span></li>`).join('');
+      const notas = [];
+      if(d0.videos.some(v => v.papel === 'ancora')) notas.push('O vídeo "da semana" volta em alguns dias de propósito: rever o mesmo vídeo ajuda a criança a aprender as palavras.');
+      if(d0.videos.some(v => v.papel === 'encerramento' && v.novo === true)) notas.push(podeVotar() ? 'Tchau novo: o último vídeo é o sinal de que a TV acabou. Se ele não funcionar, toque em 👎.' : 'Tchau novo nesta semana: o último vídeo é o sinal de que a TV acabou. Se ele não funcionar, avise.');
+      else if(d0.videos.some(v => v.papel === 'encerramento')) notas.push('O último vídeo é sempre o mesmo: é o sinal de que a TV acabou.');
+      if(notas.length && $('#notas')){ $('#notas').textContent = notas.join(' '); $('#notas').hidden = false; }
+      $('#hoje').hidden = false;
+      montaRoda(d0.videos);
+      if(resto.length){
+        $('#dias').innerHTML = resto.map(d => `<div class="dia"><a class="p" href="${esc(pacote(d))}" target="_blank" rel="noopener">▶ Pacote de ${esc(nome(d.data))} (${esc(dm(d.data))}) · ${num(d.total_min)} min</a><p class="meta">${d.videos.map(v => esc(titulo(v.title))).join(' · ')}</p></div>`).join('');
+        $('#proximos').hidden = false;
+      }
+    }
+    // Tchau com 👎: troca já, nesta página, pelo próximo da fila do plano (tchauFila); a curadoria confirma na próxima
+    // geração do plano. Só campos conhecidos da fila entram, com o id validado.
+    const fila = (Array.isArray(p.tchauFila) ? p.tchauFila : []).filter(v => v && idOk(v))
+      .map(v => ({id: v.id, title: titulo(v.title || ''), duracao: String(v.duracao || ''), canal: String(v.canal || '')}));
+    function trocaTchau(nao){
+      let mudou = false;
+      for(const d of [d0, ...resto]){
+        const k = d.videos.findIndex(v => v.papel === 'encerramento');
+        if(k < 0 || !nao.has(d.videos[k].id)) continue;
+        const prox = fila.find(v => !nao.has(v.id) && !d.videos.some(x => x.id === v.id));
+        const antes = minutos(d.videos[k].duracao || '0');
+        if(prox){ d.videos[k] = {...prox, papel:'encerramento', novo:true}; d.total_min = Math.round(num(d.total_min) - antes + minutos(prox.duracao || '0')); }
+        else { d.videos.splice(k, 1); d.total_min = Math.round(num(d.total_min) - antes); }
+        mudou = true;
+      }
+      return mudou;
+    }
+    // 👎 no tchau já confirmado neste aparelho vale antes de desenhar: recarregar a página não traz o tchau de volta,
+    // mesmo se o serviço de votos não responder (revisão do Codex).
+    const naoTchau = new Set(podeVotar() ? Object.keys(votado).filter(i => votado[i] === 'nao' && ID.test(i)) : []);
+    if(naoTchau.size) trocaTchau(naoTchau);
+    mostraHoje();
+    if(podeVotar()){
+      const msg = document.createElement('p');
+      msg.className = 'meta'; msg.id = 'voto-msg'; msg.setAttribute('aria-live', 'polite'); msg.hidden = true;
+      $('#lista').after(msg);
+      const diz = t => { msg.textContent = t; msg.hidden = !t; };
+      $('#lista').addEventListener('click', e => {
+        const b = e.target.closest('button[data-voto]');
+        const li = b && b.closest('li[data-i]');
+        const v = li && d0.videos[Number(li.dataset.i)];
+        if(!v || !idOk(v)) return;
+        const voto = b.dataset.voto === 'nao' ? 'nao' : 'gostou';
+        b.disabled = true;
+        fetch(VOTOS + '/voto', {method:'POST', headers:{'Content-Type':'text/plain', 'X-Chave': chaveFam()}, body: JSON.stringify({id: v.id, voto})})
+          .then(r => {
+            if(r.status === 204){
+              const mv = meusVotos(); mv[v.id] = voto; gravarLS('mt-votos', JSON.stringify(mv)); votado[v.id] = voto;
+              diz(voto === 'nao' ? 'Anotado: não funcionou.' : 'Anotado: gostaram.');
+              if(v.papel === 'encerramento' && voto === 'nao'){ naoTchau.add(v.id); trocaTchau(naoTchau); diz('Anotado. O tchau de hoje foi trocado.'); }
+              mostraHoje();
+            } else if(r.status === 401) diz('Este aparelho não está liberado para votar. Abra de novo o link que você recebeu.');
+            else if(r.status === 429) diz('Muitos toques seguidos. Espere um minuto.');
+            else if(r.status === 503) diz('O serviço de votos está ocupado. Toque de novo em instantes.');
+            else diz('Não deu para votar agora. Tente de novo mais tarde.');
+          })
+          .catch(() => diz('Sem internet: o voto não foi enviado.'))
+          .finally(() => { b.disabled = false; });
+      });
+      // Outro aparelho pode ter dado 👎 no tchau: a página pergunta ao abrir e troca também.
+      fetch(VOTOS + '/tchau', {headers:{'X-Chave': chaveFam()}}).then(r => r.ok ? r.json() : null).then(o => {
+        const ids = o && Array.isArray(o.nao) ? o.nao.filter(i => ID.test(String(i))) : [];
+        ids.forEach(i => naoTchau.add(i));
+        if(ids.length && trocaTchau(naoTchau)) mostraHoje();
+      }).catch(() => {});
     }
     const ultimo = dias[dias.length-1].data;
     if(ultimo < hoje){ $('#aviso').textContent = 'O plano acabou em ' + dm(ultimo) + '. Ele é renovado toda semana; se ficou parado, o notebook estava desligado.'; $('#aviso').hidden = false; }
