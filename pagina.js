@@ -19,7 +19,8 @@
   const titulo = t => String(t);
   // Papel do vídeo no dia (campo "papel" do plano): o encerramento fecha todo dia; a âncora repete na semana de propósito
   const PAPEL = {encerramento:'Tchau', ancora:'Da semana'};
-  const papel = v => PAPEL[v.papel] ? ` <span class="tag">${PAPEL[v.papel]}</span>` : '';
+  // "novo": tchau que acabou de substituir o anterior; a marca some quando ele é aprovado ou depois de 2 semanas
+  const papel = v => PAPEL[v.papel] ? ` <span class="tag">${PAPEL[v.papel]}${v.papel === 'encerramento' && v.novo === true ? ' (novo)' : ''}</span>` : '';
   // Entrada ao rolar
   const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting && !e.target.classList.contains('carregando')){ e.target.classList.add('in'); io.unobserve(e.target); } }), {threshold:.12}) : null;
   document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
@@ -102,7 +103,8 @@
     $('#lista').innerHTML = d0.videos.map((v, i) => `<li style="--i:${i}"><span class="li-txt"><span><a href="${esc(yt(v))}" target="_blank" rel="noopener">${esc(titulo(v.title))}</a>${papel(v)}</span>${info(v)}</span><span class="dur">${esc(v.duracao)}</span></li>`).join('');
     const notas = [];
     if(d0.videos.some(v => v.papel === 'ancora')) notas.push('O vídeo "da semana" volta em alguns dias de propósito: rever o mesmo vídeo ajuda a criança a aprender as palavras.');
-    if(d0.videos.some(v => v.papel === 'encerramento')) notas.push('O último vídeo é sempre o mesmo: é o sinal de que a TV acabou.');
+    if(d0.videos.some(v => v.papel === 'encerramento' && v.novo === true)) notas.push('Tchau novo nesta semana: o último vídeo é o sinal de que a TV acabou. Se ele não funcionar, avise.');
+    else if(d0.videos.some(v => v.papel === 'encerramento')) notas.push('O último vídeo é sempre o mesmo: é o sinal de que a TV acabou.');
     if(notas.length && $('#notas')){ $('#notas').textContent = notas.join(' '); $('#notas').hidden = false; }
     $('#hoje').hidden = false;
     montaRoda(d0.videos);
