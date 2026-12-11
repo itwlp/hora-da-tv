@@ -1,0 +1,14 @@
+# Cabeçalhos HTTP da página (Workers static assets). A CSP repete a do <meta> das páginas e acrescenta frame-ancestors,
+# que só vale em cabeçalho. Ao mudar a CSP, mude aqui e nas duas páginas.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' https://momento-tv-votos.momento-tv-votos.workers.dev; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+
+# Os planos são públicos e lidos também de fora da página, como no GitHub Pages.
+/plano.json
+  Access-Control-Allow-Origin: *
+
+/plano-pais.json
+  Access-Control-Allow-Origin: *

@@ -1,0 +1,7 @@
+# Fica fora do que vai ao ar: configuração e o aviso do endereço antigo (servido pelo GitHub Pages, pasta docs).
+.git
+wrangler.jsonc
+.assetsignore
+.nojekyll
+docs
+.wrangler
