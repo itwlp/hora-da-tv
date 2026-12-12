@@ -98,8 +98,12 @@
     rodaAuto(vids);
   }
   function rodaAuto(vids){ clearInterval(rodaTimer); if(movimento) rodaTimer = setInterval(() => rodaMostra(rodaIdx + 1, vids), 4200); }
+  // Dia sem tela: marcado no plano e sem nenhum vídeo; a página mostra a ideia do dia no lugar do pacote.
+  const folga = d => d.semTela === true && Array.isArray(d.videos) && d.videos.length === 0;
+  const ideia = d => String(d.ideia || '');
+  const maiuscula = s => s.charAt(0).toUpperCase() + s.slice(1);
   fetch((cfg.plano || 'plano.json') + '?v=' + Date.now(), {cache:'no-store'}).then(r => r.json()).then(p => {
-    const dias = (p.dias || []).filter(d => d.videos && d.videos.length);
+    const dias = (p.dias || []).filter(d => d && (folga(d) || (Array.isArray(d.videos) && d.videos.length)));
     if(!dias.length){ $('#roda').hidden = true; $('#sub').textContent = 'O plano está vazio. Peça para atualizar.'; return; }
     const hoje = chave(new Date());
     const futuros = dias.filter(d => d.data >= hoje);
@@ -109,7 +113,29 @@
     const info = v => { const t = [v.tema, v.canal].filter(Boolean).map(esc).join(' · '); return t ? `<span class="meta">${t}</span>` : ''; };
     const votado = meusVotos();
     const botoes = v => podeVotar() && idOk(v) ? `<span class="voto" role="group" aria-label="Como foi este vídeo">${[['gostou', '👍', 'Gostaram'], ['nao', '👎', 'Não funcionou']].map(([x, e, l]) => `<button type="button" class="vb${votado[v.id] === x ? ' on' : ''}" data-voto="${x}" aria-label="${l}" aria-pressed="${votado[v.id] === x}">${e}</button>`).join('')}</span>` : '';
+    function mostraProximos(){
+      if(!resto.length) return;
+      $('#dias').innerHTML = resto.map(d => folga(d)
+        ? `<div class="dia"><span class="p folga">${esc(maiuscula(nome(d.data)))} (${esc(dm(d.data))}) · sem tela</span>${ideia(d) ? `<p class="meta">${esc(ideia(d))}</p>` : ''}</div>`
+        : `<div class="dia"><a class="p" href="${esc(pacote(d))}" target="_blank" rel="noopener">▶ Pacote de ${esc(nome(d.data))} (${esc(dm(d.data))}) · ${num(d.total_min)} min</a><p class="meta">${d.videos.map(v => esc(titulo(v.title))).join(' · ')}</p></div>`).join('');
+      $('#proximos').hidden = false;
+    }
+    function mostraFolga(){
+      $('#titulo').innerHTML = (ehHoje ? 'Hoje' : esc(maiuscula(nome(d0.data)))) + ' é dia <em>sem tela</em>';
+      $('#sub').textContent = nome(d0.data) + ', ' + dm(d0.data) + ' · TV desligada';
+      $('#data-pill').textContent = dm(d0.data) + ' · SEM TELA';
+      $('#data-pill').hidden = false;
+      const roda = $('#roda');
+      roda.hidden = true; roda.classList.remove('carregando'); roda.removeAttribute('aria-busy');
+      $('#tocar').hidden = true;
+      $('#lista').hidden = true;
+      if($('#dica')) $('#dica').hidden = true;
+      if($('#notas')){ $('#notas').textContent = (ehHoje ? 'Ideia de hoje: ' : 'Ideia do dia: ') + (ideia(d0) || 'brincar, ler e passear, longe da TV.'); $('#notas').hidden = false; }
+      $('#hoje').hidden = false;
+      mostraProximos();
+    }
     function mostraHoje(){
+      if(folga(d0)) return mostraFolga();
       $('#titulo').innerHTML = esc(cfg.titulo || 'Momento TV de ') + '<em>' + (ehHoje ? 'hoje' : esc(nome(d0.data))) + '</em>';
       $('#sub').textContent = nome(d0.data) + ', ' + dm(d0.data) + ' · ' + d0.videos.length + ' vídeos · ' + num(d0.total_min) + ' min';
       $('#data-pill').textContent = dm(d0.data) + ' · ' + num(d0.total_min) + ' MIN';
@@ -124,10 +150,7 @@
       if(notas.length && $('#notas')){ $('#notas').textContent = notas.join(' '); $('#notas').hidden = false; }
       $('#hoje').hidden = false;
       montaRoda(d0.videos);
-      if(resto.length){
-        $('#dias').innerHTML = resto.map(d => `<div class="dia"><a class="p" href="${esc(pacote(d))}" target="_blank" rel="noopener">▶ Pacote de ${esc(nome(d.data))} (${esc(dm(d.data))}) · ${num(d.total_min)} min</a><p class="meta">${d.videos.map(v => esc(titulo(v.title))).join(' · ')}</p></div>`).join('');
-        $('#proximos').hidden = false;
-      }
+      mostraProximos();
     }
     // Tchau com 👎: troca já, nesta página, pelo próximo da fila do plano (tchauFila); a curadoria confirma na próxima
     // geração do plano. Só campos conhecidos da fila entram, com o id validado.

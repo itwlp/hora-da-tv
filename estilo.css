@@ -185,6 +185,7 @@ details[open] summary::before{content:"− "}
 .dia:first-child{border-top:0;padding-top:0}
 .dia a.p{font-weight:500;color:var(--accent-deep)}
 .dia a.p:hover{text-decoration:underline}
+.dia .folga{font-weight:500;color:var(--ink-2)}
 .warn{background:var(--accent-soft);color:#4a1d0c;border-radius:12px;padding:10px 14px;font-size:.92rem}
 [hidden]{display:none!important}
 html,body{overflow-x:clip}
