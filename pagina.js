@@ -13,7 +13,7 @@
     const m = location.hash.match(/^#chave=([A-Za-z0-9_-]{32,64})$/);
     if(m){ gravarLS('mt-chave', m[1]); history.replaceState(null, '', location.pathname + location.search); }
   }
-  const VOTOS = /^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$|^http:\/\/127\.0\.0\.1:\d{2,5}$/.test(cfg.votos || '') ? cfg.votos : '';
+  const VOTOS = /^https:\/\/votos\.horadatv\.com$|^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$|^http:\/\/127\.0\.0\.1:\d{2,5}$/.test(cfg.votos || '') ? cfg.votos : '';
   const chaveFam = () => { const c = lerLS('mt-chave'); return c && CHAVE.test(c) ? c : ''; };
   const podeVotar = () => !!(VOTOS && chaveFam());
   const meusVotos = () => { try { const o = JSON.parse(lerLS('mt-votos') || '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } };

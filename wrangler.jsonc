@@ -1,11 +1,19 @@
-// Momento TV: só arquivos estáticos, sem script. Publicado pelo Workers Builds a cada push no main.
-// O que não é da página fica fora pelo .assetsignore; os cabeçalhos HTTP estão em _headers.
+// Momento TV: página em https://horadatv.com (Custom Domain, log 235). Publicado pelo Workers Builds a cada push no main.
+// O redirecionar.js roda antes dos arquivos: horadatv.com recebe a página; o www e o endereço antigo no workers.dev
+// recebem 301 para horadatv.com. O que não é da página fica fora pelo .assetsignore; os cabeçalhos estão em _headers.
 {
   "name": "momento-tv",
+  "main": "redirecionar.js",
   "compatibility_date": "2026-11-30",
   "workers_dev": true,
   "preview_urls": false,
+  "routes": [
+    { "pattern": "horadatv.com", "custom_domain": true },
+    { "pattern": "www.horadatv.com", "custom_domain": true }
+  ],
   "assets": {
-    "directory": "."
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": true
   }
 }
