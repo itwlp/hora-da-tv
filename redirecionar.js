@@ -18,7 +18,14 @@ export default {
     if (para === null) return env.ASSETS.fetch(request);
     return new Response(null, {
       status: 301,
-      headers: { Location: para, 'Cache-Control': 'public, max-age=3600', 'Referrer-Policy': 'no-referrer' },
+      headers: {
+        Location: para,
+        // Cache curto: se for preciso voltar atrás, o navegador esquece o 301 em minutos.
+        'Cache-Control': 'public, max-age=300',
+        'Referrer-Policy': 'no-referrer',
+        // O .com não está na lista de HSTS embutida nos navegadores (o .dev estava). Sem includeSubDomains nem preload.
+        'Strict-Transport-Security': 'max-age=31536000',
+      },
     });
   },
 };

@@ -1,6 +1,7 @@
-// Momento TV: página em https://horadatv.com (Custom Domain, log 235). Publicado pelo Workers Builds a cada push no main.
-// O redirecionar.js roda antes dos arquivos: horadatv.com recebe a página; o www e o endereço antigo no workers.dev
-// recebem 301 para horadatv.com. O que não é da página fica fora pelo .assetsignore; os cabeçalhos estão em _headers.
+// Momento TV: página em https://horadatv.com (Custom Domain). Publicado pelo Workers Builds a cada push no main.
+// O redirecionar.js roda só nas entradas de navegação: horadatv.com recebe a página; o www e o endereço antigo no
+// workers.dev recebem 301 para horadatv.com. O resto (estilo, fontes, planos) sai direto dos arquivos, sem gastar a cota
+// de pedidos do Worker e com os cabeçalhos do _headers. O que não é da página fica fora pelo .assetsignore.
 {
   "name": "momento-tv",
   "main": "redirecionar.js",
@@ -14,6 +15,6 @@
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
-    "run_worker_first": true
+    "run_worker_first": ["/", "/index.html", "/pais", "/pais.html"]
   }
 }
