@@ -29,28 +29,23 @@
   const num = x => Number.isFinite(Number(x)) ? Number(x) : 0;
   const pacote = d => 'https://www.youtube.com/watch_videos?video_ids=' + d.videos.filter(idOk).map(v => v.id).join(',');
   const titulo = t => String(t);
+  const maiuscula = s => s.charAt(0).toUpperCase() + s.slice(1);
   // Papel do vídeo no dia (campo "papel" do plano): o encerramento fecha todo dia; a âncora repete na semana de propósito
   const PAPEL = {encerramento:'Tchau', ancora:'Da semana'};
   // "novo": tchau que acabou de substituir o anterior; a marca some quando ele é aprovado ou depois de 2 semanas
   const papel = v => PAPEL[v.papel] ? ` <span class="tag">${PAPEL[v.papel]}${v.papel === 'encerramento' && v.novo === true ? ' (novo)' : ''}</span>` : '';
-  // Entrada ao rolar
-  const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting && !e.target.classList.contains('carregando')){ e.target.classList.add('in'); io.unobserve(e.target); } }), {threshold:.12}) : null;
-  document.querySelectorAll('.reveal').forEach(el => io ? io.observe(el) : el.classList.add('in'));
-  // Inclinação 3D dos cartões (só com mouse; no toque fica estático)
-  if(matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches){
-    document.querySelectorAll('.tcard').forEach(c => {
-      c.classList.add('tilt');
-      c.addEventListener('mousemove', e => { const r = c.getBoundingClientRect(); const x = (e.clientX-r.left)/r.width-.5, y = (e.clientY-r.top)/r.height-.5; c.style.transform = `perspective(900px) rotateY(${x*7}deg) rotateX(${-y*7}deg)`; });
-      c.addEventListener('mouseleave', () => { c.style.transform = ''; });
-    });
-  }
-  // Formas do fundo acompanham a rolagem
-  const formas = document.querySelectorAll('.bg i');
-  if(matchMedia('(prefers-reduced-motion:no-preference)').matches){
-    addEventListener('scroll', () => { const y = scrollY; formas.forEach((f, k) => { f.style.marginTop = (y * (k+1) * -.06) + 'px'; }); }, {passive:true});
-  }
+  // Cores dos cartões com texto por cima: o tom escuro de cada cor (contraste AA com o branco); o amarelo leva texto escuro
+  const CORES_TEXTO = ['var(--red-ink)','var(--blue-ink)','var(--green-ink)','var(--yellow)'];
   const CORES = ['var(--red)','var(--blue)','var(--green)','var(--yellow)'];
-  // Brinquedo (só na página dos meninos): gira, troca de forma e de cor a cada toque
+
+  // Cartão de primeira visita (só na página das crianças): some para sempre depois do "Entendi"
+  const sobre = $('#sobre');
+  if(sobre && lerLS('mt-visto') !== '1'){
+    sobre.hidden = false;
+    $('#entendi').addEventListener('click', () => { gravarLS('mt-visto', '1'); sobre.hidden = true; $('#tocar').focus(); });
+  }
+
+  // Brinquedo (só na página das crianças): gira, troca de forma e de cor a cada toque
   const brinq = $('#brinq');
   if(brinq){
     const FORMAS = ['polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)','circle(50%)','inset(0 round 30px)','polygon(50% 0,100% 100%,0 100%)'];
@@ -62,52 +57,72 @@
       setTimeout(() => brinq.classList.remove('gira'), 700);
     });
   }
-  // Roda 3D dos vídeos do dia (carrossel do Noa Vale)
-  const minutos = s => s.split(':').reverse().reduce((t, x, k) => t + Number(x) * Math.pow(60, k), 0) / 60;
-  let rodaIdx = 0, rodaTimer = null, rodaN = 0, rodaR = 0;
-  const movimento = !matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+  // Carrossel 3D dos vídeos do dia: só gira quando alguém toca (sem giro automático, WCAG 2.2.2). Os cartões de costas
+  // ficam inertes: nem o Tab nem o leitor de tela chegam neles.
+  const minutos = s => String(s).split(':').reverse().reduce((t, x, k) => t + Number(x) * Math.pow(60, k), 0) / 60;
+  let rodaIdx = 0, rodaN = 0, rodaR = 0;
   function rodaMostra(i, vids){
     rodaIdx = (i + rodaN) % rodaN;
     $('#ring').style.transform = `translateZ(${-rodaR}px) rotateY(${-rodaIdx * 360 / rodaN}deg)`;
     $('#cur-index').textContent = rodaIdx + 1;
     $('#cur-title').textContent = titulo(vids[rodaIdx].title);
-    document.querySelectorAll('#steps button').forEach((b, k) => b.classList.toggle('active', k === rodaIdx));
+    document.querySelectorAll('#ring .vcard').forEach((c, k) => { c.inert = k !== rodaIdx; });
+    document.querySelectorAll('#steps button').forEach((b, k) => { b.classList.toggle('active', k === rodaIdx); b.setAttribute('aria-current', k === rodaIdx ? 'true' : 'false'); });
   }
   function montaRoda(vids){
     rodaN = vids.length;
     const roda = $('#roda');
     roda.hidden = false;
-    roda.classList.remove('carregando');
-    roda.removeAttribute('aria-busy');
-    // Volta a observar: a primeira leitura do observador dispara a entrada animada, como quando o carrossel saía do hidden.
-    if(io){ io.unobserve(roda); io.observe(roda); } else roda.classList.add('in');
     const larg = $('#ring').offsetWidth || 220;
     rodaR = Math.max(110, (larg / 2) / Math.tan(Math.PI / rodaN)) + 36;
     $('#cur-total').textContent = rodaN;
     $('#ring').innerHTML = vids.map((v, k) => {
       const amarelo = k % 4 === 3;
-      return `<a class="vcard${amarelo ? ' y' : ''}" href="${esc(yt(v))}" target="_blank" rel="noopener" style="--c:${CORES[k % 4]};--a:${k * 360 / rodaN}deg;--r:${rodaR}px"><span class="go" aria-hidden="true">▶</span><span class="n">${k + 1}</span><span><h3>${esc(titulo(v.title))}</h3><span class="d">${esc(v.duracao)}${v.tema ? ' · ' + esc(v.tema) : ''}${papel(v)}</span></span></a>`;
+      return `<a class="vcard${amarelo ? ' y' : ''}" href="${esc(yt(v))}" target="_blank" rel="noopener" style="--c:${CORES_TEXTO[k % 4]};--a:${k * 360 / rodaN}deg;--r:${rodaR}px"><span class="go" aria-hidden="true">▶</span><span class="n" aria-hidden="true">${k + 1}</span><span><h3>${esc(titulo(v.title))}</h3><span class="d">${esc(v.duracao)}${v.tema ? ' · ' + esc(v.tema) : ''}${papel(v)}</span></span></a>`;
     }).join('');
-    $('#steps').innerHTML = vids.map((v, k) => `<button type="button" style="--c:${CORES[k % 4]};--w:${minutos(v.duracao).toFixed(2)}" aria-label="Ir ao vídeo ${k + 1}"><i></i>${esc(v.duracao)}</button>`).join('');
-    document.querySelectorAll('#steps button').forEach((b, k) => b.addEventListener('click', () => { rodaMostra(k, vids); rodaAuto(vids); }));
-    $('#prev').onclick = () => { rodaMostra(rodaIdx - 1, vids); rodaAuto(vids); };
-    $('#next').onclick = () => { rodaMostra(rodaIdx + 1, vids); rodaAuto(vids); };
-    $('#ring').onmouseenter = () => clearInterval(rodaTimer);
-    $('#ring').onmouseleave = () => rodaAuto(vids);
+    $('#steps').innerHTML = vids.map((v, k) => `<button type="button" style="--c:${CORES[k % 4]};--w:${minutos(v.duracao).toFixed(2)}" aria-label="Vídeo ${k + 1}: ${esc(titulo(v.title))}"><i></i>${esc(v.duracao)}</button>`).join('');
+    document.querySelectorAll('#steps button').forEach((b, k) => b.addEventListener('click', () => rodaMostra(k, vids)));
+    $('#prev').onclick = () => rodaMostra(rodaIdx - 1, vids);
+    $('#next').onclick = () => rodaMostra(rodaIdx + 1, vids);
     rodaMostra(0, vids);
-    rodaAuto(vids);
   }
-  function rodaAuto(vids){ clearInterval(rodaTimer); if(movimento) rodaTimer = setInterval(() => rodaMostra(rodaIdx + 1, vids), 4200); }
+
+  // Estados que não são "dia de TV": sem botão de tocar, com o motivo no lugar
+  function semPacote(tituloHtml, sub, aviso){
+    document.body.classList.add('sem-pacote');
+    $('#titulo').innerHTML = tituloHtml;
+    $('#sub').textContent = sub;
+    $('#tocar').hidden = true;
+    $('#lista').hidden = true;
+    if($('#dica')) $('#dica').hidden = true;
+    $('#roda').hidden = true;
+    if(aviso){ $('#aviso').textContent = aviso; $('#aviso').hidden = false; }
+  }
+  function erro(){
+    semPacote('Ops, o plano <em>não veio</em>', 'Não consegui carregar o plano. Confira a internet e tente de novo.');
+    $('#hoje-h').textContent = 'Sem conexão';
+    const t = $('#tentar');
+    t.hidden = false;
+    t.onclick = () => location.reload();
+  }
+
   // Dia sem tela: marcado no plano e sem nenhum vídeo; a página mostra a ideia do dia no lugar do pacote.
   const folga = d => d.semTela === true && Array.isArray(d.videos) && d.videos.length === 0;
   const ideia = d => String(d.ideia || '');
-  const maiuscula = s => s.charAt(0).toUpperCase() + s.slice(1);
-  fetch((cfg.plano || 'plano.json') + '?v=' + Date.now(), {cache:'no-store'}).then(r => r.json()).then(p => {
+  fetch((cfg.plano || 'plano.json') + '?v=' + Date.now(), {cache:'no-store'}).then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(p => {
     const dias = (p.dias || []).filter(d => d && (folga(d) || (Array.isArray(d.videos) && d.videos.length)));
-    if(!dias.length){ $('#roda').hidden = true; $('#sub').textContent = 'O plano está vazio. Peça para atualizar.'; return; }
+    $('#rodape').textContent = 'Plano gerado em ' + String(p.geradoEm || '').replace('T', ' ').slice(0, 16) + ' · meta ' + (p.metaMin || Number(cfg.meta) || 60) + ' min por dia · ' + (cfg.rodape || p.faixa || 'catálogo escolhido à mão');
+    if(!dias.length){ semPacote('O plano está <em>vazio</em>', 'Ainda não há vídeos para mostrar.', 'O plano é renovado toda semana. Volte mais tarde.'); $('#hoje').hidden = true; return; }
     const hoje = chave(new Date());
     const futuros = dias.filter(d => d.data >= hoje);
-    const d0 = futuros[0] || dias[dias.length-1];
+    if(!futuros.length){
+      const ultimo = dias[dias.length-1].data;
+      semPacote('O plano <em>acabou</em>', 'O último pacote foi o de ' + nome(ultimo) + ', ' + dm(ultimo) + '.', 'O plano é renovado toda semana e ainda não chegou o desta. Volte mais tarde.');
+      $('#hoje').hidden = true;
+      return;
+    }
+    const d0 = futuros[0];
     const ehHoje = d0.data === hoje;
     const resto = futuros.slice(1);
     const info = v => { const t = [v.tema, v.canal].filter(Boolean).map(esc).join(' · '); return t ? `<span class="meta">${t}</span>` : ''; };
@@ -121,34 +136,40 @@
       $('#proximos').hidden = false;
     }
     function mostraFolga(){
-      $('#titulo').innerHTML = (ehHoje ? 'Hoje' : esc(maiuscula(nome(d0.data)))) + ' é dia <em>sem tela</em>';
-      $('#sub').textContent = nome(d0.data) + ', ' + dm(d0.data) + ' · TV desligada';
+      document.body.classList.add('sem-tela');
+      const rot = $('#rotulo');
+      if(rot && rot.dataset.folga) rot.textContent = rot.dataset.folga;
+      semPacote((ehHoje ? 'Hoje' : esc(maiuscula(nome(d0.data)))) + ' é dia <em>sem tela</em>', maiuscula(nome(d0.data)) + ', ' + dm(d0.data) + ' · TV desligada');
+      $('#hoje-h').textContent = ehHoje ? 'Ideia de hoje' : 'Ideia do dia';
       $('#data-pill').textContent = dm(d0.data) + ' · SEM TELA';
       $('#data-pill').hidden = false;
-      const roda = $('#roda');
-      roda.hidden = true; roda.classList.remove('carregando'); roda.removeAttribute('aria-busy');
-      $('#tocar').hidden = true;
-      $('#lista').hidden = true;
-      if($('#dica')) $('#dica').hidden = true;
-      if($('#notas')){ $('#notas').textContent = (ehHoje ? 'Ideia de hoje: ' : 'Ideia do dia: ') + (ideia(d0) || 'brincar, ler e passear, longe da TV.'); $('#notas').hidden = false; }
-      $('#hoje').hidden = false;
+      $('#notas').textContent = ideia(d0) || 'Brincar, ler e passear, longe da TV.';
+      $('#notas').hidden = false;
+      $('#notas').classList.add('ideia');
       mostraProximos();
     }
+    let primeira = true;
     function mostraHoje(){
       if(folga(d0)) return mostraFolga();
       $('#titulo').innerHTML = esc(cfg.titulo || 'Momento TV de ') + '<em>' + (ehHoje ? 'hoje' : esc(nome(d0.data))) + '</em>';
-      $('#sub').textContent = nome(d0.data) + ', ' + dm(d0.data) + ' · ' + d0.videos.length + ' vídeos · ' + num(d0.total_min) + ' min';
+      $('#sub').textContent = maiuscula(nome(d0.data)) + ', ' + dm(d0.data) + (ehHoje ? '' : ' · o pacote de hoje já passou');
       $('#data-pill').textContent = dm(d0.data) + ' · ' + num(d0.total_min) + ' MIN';
       $('#data-pill').hidden = false;
-      $('#tocar').href = pacote(d0);
+      const tocar = $('#tocar');
+      tocar.href = pacote(d0);
+      tocar.classList.remove('espera');
+      tocar.removeAttribute('aria-disabled');
       $('#tocar-txt').textContent = 'Tocar o pacote de ' + (ehHoje ? 'hoje' : nome(d0.data));
-      $('#lista').innerHTML = d0.videos.map((v, i) => `<li style="--i:${i}" data-i="${i}"><span class="li-txt"><span><a href="${esc(yt(v))}" target="_blank" rel="noopener">${esc(titulo(v.title))}</a>${papel(v)}</span>${info(v)}${botoes(v)}</span><span class="dur">${esc(v.duracao)}</span></li>`).join('');
+      $('#tocar-sub').textContent = d0.videos.length + ' vídeos · ' + num(d0.total_min) + ' min';
+      const lista = $('#lista');
+      lista.innerHTML = d0.videos.map((v, i) => `<li style="--i:${i}" data-i="${i}"><span class="li-txt"><span><a href="${esc(yt(v))}" target="_blank" rel="noopener">${esc(titulo(v.title))}</a>${papel(v)}</span>${info(v)}${botoes(v)}</span><span class="dur">${esc(v.duracao)}</span></li>`).join('');
+      if(primeira){ lista.classList.add('entra'); primeira = false; } else lista.classList.remove('entra');
       const notas = [];
       if(d0.videos.some(v => v.papel === 'ancora')) notas.push('O vídeo "da semana" volta em alguns dias de propósito: rever o mesmo vídeo ajuda a criança a aprender as palavras.');
       if(d0.videos.some(v => v.papel === 'encerramento' && v.novo === true)) notas.push(podeVotar() ? 'Tchau novo: o último vídeo é o sinal de que a TV acabou. Se ele não funcionar, toque em 👎.' : 'Tchau novo nesta semana: o último vídeo é o sinal de que a TV acabou. Se ele não funcionar, avise.');
       else if(d0.videos.some(v => v.papel === 'encerramento')) notas.push('O último vídeo é sempre o mesmo: é o sinal de que a TV acabou.');
-      if(notas.length && $('#notas')){ $('#notas').textContent = notas.join(' '); $('#notas').hidden = false; }
-      $('#hoje').hidden = false;
+      $('#notas').textContent = notas.join(' ');
+      $('#notas').hidden = !notas.length;
       montaRoda(d0.videos);
       mostraProximos();
     }
@@ -174,7 +195,7 @@
     const naoTchau = new Set(podeVotar() ? Object.keys(votado).filter(i => votado[i] === 'nao' && ID.test(i)) : []);
     if(naoTchau.size) trocaTchau(naoTchau);
     mostraHoje();
-    if(podeVotar()){
+    if(podeVotar() && !folga(d0)){
       const msg = document.createElement('p');
       msg.className = 'meta'; msg.id = 'voto-msg'; msg.setAttribute('aria-live', 'polite'); msg.hidden = true;
       $('#lista').after(msg);
@@ -208,8 +229,5 @@
         if(ids.length && trocaTchau(naoTchau)) mostraHoje();
       }).catch(() => {});
     }
-    const ultimo = dias[dias.length-1].data;
-    if(ultimo < hoje){ $('#aviso').textContent = 'O plano acabou em ' + dm(ultimo) + '. Ele é renovado toda semana; se ficou parado, o notebook estava desligado.'; $('#aviso').hidden = false; }
-    $('#rodape').textContent = 'Plano gerado em ' + String(p.geradoEm || '').replace('T', ' ').slice(0, 16) + ' · meta ' + (p.metaMin || Number(cfg.meta) || 60) + ' min por dia · ' + (cfg.rodape || p.faixa || 'catálogo escolhido à mão');
-  }).catch(() => { $('#roda').hidden = true; $('#sub').textContent = 'Não consegui carregar o plano. Confira a internet e recarregue.'; });
+  }).catch(erro);
 })();
