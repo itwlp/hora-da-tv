@@ -1,6 +1,8 @@
-// Momento TV: script comum a index.html e pais.html.
+// Momento TV: script comum a index.html e pais.html. Uma fonte só para todas as páginas deste modelo: o que muda de uma
+// página para outra vem dos data-* do <body>, nunca de uma cópia alterada deste arquivo.
 // Cada página diz no <body> o que é dela: data-plano (arquivo do plano), data-titulo (texto antes do dia),
-// data-meta (minutos por dia, se o plano não disser) e data-rodape (texto do rodapé; sem ele, vale a faixa do plano).
+// data-meta (minutos por dia, se o plano não disser), data-sem-meta (rodapé sem "meta N min por dia", para o plano de
+// um vídeo por dia) e data-rodape (texto do rodapé; sem ele, vale a faixa do plano).
 // Votos de um toque (desde 12/2026): só com data-votos (endereço do serviço de votos, liberado também no connect-src da
 // CSP) e com a chave guardada neste aparelho, que chega uma vez pelo link #chave=... Sem os dois, nada aparece.
 (function(){
@@ -30,6 +32,7 @@
   const pacote = d => 'https://www.youtube.com/watch_videos?video_ids=' + d.videos.filter(idOk).map(v => v.id).join(',');
   const titulo = t => String(t);
   const maiuscula = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const qtd = n => n + (n === 1 ? ' vídeo' : ' vídeos');
   // Papel do vídeo no dia (campo "papel" do plano): o encerramento fecha todo dia; a âncora repete na semana de propósito
   const PAPEL = {encerramento:'Tchau', ancora:'Da semana'};
   // "novo": tchau que acabou de substituir o anterior; a marca some quando ele é aprovado ou depois de 2 semanas
@@ -112,7 +115,7 @@
   const ideia = d => String(d.ideia || '');
   fetch((cfg.plano || 'plano.json') + '?v=' + Date.now(), {cache:'no-store'}).then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(p => {
     const dias = (p.dias || []).filter(d => d && (folga(d) || (Array.isArray(d.videos) && d.videos.length)));
-    $('#rodape').textContent = 'Plano gerado em ' + String(p.geradoEm || '').replace('T', ' ').slice(0, 16) + ' · meta ' + (p.metaMin || Number(cfg.meta) || 60) + ' min por dia · ' + (cfg.rodape || p.faixa || 'catálogo escolhido à mão');
+    $('#rodape').textContent = 'Plano gerado em ' + String(p.geradoEm || '').replace('T', ' ').slice(0, 16) + (cfg.semMeta ? '' : ' · meta ' + num(p.metaMin || Number(cfg.meta) || 60) + ' min por dia') + ' · ' + (cfg.rodape || p.faixa || 'catálogo escolhido à mão');
     if(!dias.length){ semPacote('O plano está <em>vazio</em>', 'Ainda não há vídeos para mostrar.', 'O plano é renovado toda semana. Volte mais tarde.'); $('#hoje').hidden = true; return; }
     const hoje = chave(new Date());
     const futuros = dias.filter(d => d.data >= hoje);
@@ -132,7 +135,7 @@
       if(!resto.length) return;
       $('#dias').innerHTML = resto.map(d => folga(d)
         ? `<div class="dia"><span class="p folga">${esc(maiuscula(nome(d.data)))} (${esc(dm(d.data))}) · sem tela</span>${ideia(d) ? `<p class="meta">${esc(ideia(d))}</p>` : ''}</div>`
-        : `<div class="dia"><a class="p" href="${esc(pacote(d))}" target="_blank" rel="noopener">▶ Pacote de ${esc(nome(d.data))} (${esc(dm(d.data))}) · ${num(d.total_min)} min</a><p class="meta">${d.videos.map(v => esc(titulo(v.title))).join(' · ')}</p></div>`).join('');
+        : `<div class="dia"><a class="p" href="${esc(pacote(d))}" target="_blank" rel="noopener">▶ ${d.videos.length === 1 ? 'Vídeo' : 'Pacote'} de ${esc(nome(d.data))} (${esc(dm(d.data))}) · ${num(d.total_min)} min</a><p class="meta">${d.videos.map(v => esc(titulo(v.title))).join(' · ')}</p></div>`).join('');
       $('#proximos').hidden = false;
     }
     function mostraFolga(){
@@ -159,8 +162,8 @@
       tocar.href = pacote(d0);
       tocar.classList.remove('espera');
       tocar.removeAttribute('aria-disabled');
-      $('#tocar-txt').textContent = 'Tocar o pacote de ' + (ehHoje ? 'hoje' : nome(d0.data));
-      $('#tocar-sub').textContent = d0.videos.length + ' vídeos · ' + num(d0.total_min) + ' min';
+      $('#tocar-txt').textContent = (d0.videos.length === 1 ? 'Ver o vídeo de ' : 'Tocar o pacote de ') + (ehHoje ? 'hoje' : nome(d0.data));
+      $('#tocar-sub').textContent = qtd(d0.videos.length) + ' · ' + num(d0.total_min) + ' min';
       const lista = $('#lista');
       lista.innerHTML = d0.videos.map((v, i) => `<li style="--i:${i}" data-i="${i}"><span class="li-txt"><span><a href="${esc(yt(v))}" target="_blank" rel="noopener">${esc(titulo(v.title))}</a>${papel(v)}</span>${info(v)}${botoes(v)}</span><span class="dur">${esc(v.duracao)}</span></li>`).join('');
       if(primeira){ lista.classList.add('entra'); primeira = false; } else lista.classList.remove('entra');
