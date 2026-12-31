@@ -1,7 +1,9 @@
 # Cabeçalhos HTTP da página (Workers static assets). A CSP repete a do <meta> das páginas e acrescenta frame-ancestors,
 # que só vale em cabeçalho. Ao mudar a CSP, mude aqui e nas duas páginas.
+# Web Analytics (log 290): a Cloudflare injeta o beacon (beacon.min.js, com ou sem versão no caminho) e ele envia para
+# /cdn-cgi/rum do próprio host, já coberto pelo connect-src 'self'.
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' https://votos.horadatv.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js https://static.cloudflareinsights.com/beacon.min.js/; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' https://votos.horadatv.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer

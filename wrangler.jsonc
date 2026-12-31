@@ -12,6 +12,8 @@
     { "pattern": "horadatv.com", "custom_domain": true },
     { "pattern": "www.horadatv.com", "custom_domain": true }
   ],
+  // Workers Logs com invocation logs: os pedidos da página não levam segredo (log 290).
+  "observability": { "enabled": true },
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
